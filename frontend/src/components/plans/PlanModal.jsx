@@ -155,7 +155,6 @@ export default function PlanModal({
     } catch (err) {
       const msg = err.message || 'Error al guardar el plan';
       setApiError(msg);
-      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -175,7 +174,6 @@ export default function PlanModal({
     } catch (err) {
       const msg = err.message || 'Error al eliminar el plan';
       setDeleteError(msg);
-      toast.error(msg);
       setConfirmAction(null);
     } finally {
       setLoading(false);

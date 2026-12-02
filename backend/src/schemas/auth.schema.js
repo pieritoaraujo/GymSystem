@@ -44,3 +44,10 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
+
+export const refreshSchema = z.object({
+  refresh_token: z
+    .string({ error: 'El token de renovación es obligatorio' })
+    .trim()
+    .min(1, 'El token de renovación es obligatorio'),
+});

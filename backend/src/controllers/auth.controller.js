@@ -133,3 +133,33 @@ export const resetPassword = async (req, res) => {
 
   return res.json({ message: 'Contraseña actualizada correctamente' });
 };
+
+export const refresh = async (req, res) => {
+  const { refresh_token } = req.body;
+
+  const { data, error } = await supabase.auth.refreshSession({ refresh_token });
+  if (
+    error ||
+    !data?.user?.id ||
+    !data?.session?.access_token ||
+    !data?.session?.refresh_token
+  ) {
+    return res.status(401).json({
+      error: 'La sesión expiró o el token de renovación es inválido',
+      code: 'AUTH_REQUIRED',
+    });
+  }
+
+  const user = await findUserBySupabaseId(data.user.id);
+  if (!user) return res.status(403).json({ error: 'No se encontró un perfil asociado a esta cuenta' });
+  if (!user.is_active) {
+    return res.status(403).json({ error: 'Esta cuenta ha sido desactivada. Comunícate con la administración.' });
+  }
+
+  return res.json({
+    access_token: data.session.access_token,
+    refresh_token: data.session.refresh_token,
+    expires_at: data.session.expires_at,
+    user,
+  });
+};

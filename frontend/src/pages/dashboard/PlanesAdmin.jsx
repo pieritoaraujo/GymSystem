@@ -65,8 +65,7 @@ export default function PlanesAdmin() {
   const filteredPlans = plans.filter((plan) => {
     const query = searchTerm.toLowerCase();
     const name = (plan.name || '').toLowerCase();
-    const description = (plan.description || '').toLowerCase();
-    return name.includes(query) || description.includes(query);
+    return name.includes(query);
   });
 
   return (
@@ -80,7 +79,7 @@ export default function PlanesAdmin() {
           </svg>
           <input
             type="text"
-            placeholder="Buscar por nombre o descripción..."
+            placeholder="Buscar por nombre..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />

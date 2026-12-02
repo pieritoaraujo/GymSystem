@@ -32,7 +32,8 @@ export const findPlanById = async (id) => {
 };
 
 export const findPlanByNameInsensitive = async (name, excludeId = null) => {
-  const params = [String(name).trim()];
+  const normalized = String(name).trim().replace(/\s+/g, ' ');
+  const params = [normalized];
   let sql = `SELECT ${COLUMNS} FROM plans WHERE LOWER(TRIM(name)) = LOWER($1)`;
   if (excludeId) {
     params.push(excludeId);

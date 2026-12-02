@@ -1,16 +1,24 @@
 import { z } from 'zod';
 
+const collapseSpaces = (val) => val.trim().replace(/\s+/g, ' ');
+
 const planFields = z.object({
   name: z.string({ error: 'El nombre del plan es obligatorio' })
-    .trim()
-    .min(1, 'El nombre del plan es obligatorio')
-    .min(10, 'El nombre del plan debe tener al menos 10 caracteres')
-    .max(70, 'El nombre no puede exceder 70 caracteres'),
+    .transform(collapseSpaces)
+    .pipe(
+      z.string()
+        .min(1, 'El nombre del plan es obligatorio')
+        .min(10, 'El nombre del plan debe tener al menos 10 caracteres')
+        .max(70, 'El nombre no puede exceder 70 caracteres')
+    ),
   description: z.string({ error: 'La descripción del plan es obligatoria' })
-    .trim()
-    .min(1, 'La descripción del plan es obligatoria')
-    .min(10, 'La descripción del plan debe tener al menos 10 caracteres')
-    .max(250, 'La descripción no puede exceder 250 caracteres'),
+    .transform(collapseSpaces)
+    .pipe(
+      z.string()
+        .min(1, 'La descripción del plan es obligatoria')
+        .min(10, 'La descripción del plan debe tener al menos 10 caracteres')
+        .max(250, 'La descripción no puede exceder 250 caracteres')
+    ),
   price: z.number({ error: 'El precio es obligatorio y debe ser un número' })
     .int('El precio debe ser un número entero sin decimales')
     .min(10, 'El precio mínimo del plan es S/ 10.00')

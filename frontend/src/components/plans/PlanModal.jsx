@@ -80,10 +80,12 @@ export default function PlanModal({
     if (apiError) setApiError('');
   };
 
+  const normalizeSpaces = (value) => value.trim().replace(/\s+/g, ' ');
+
   const validateForm = () => {
     const newErrors = {};
 
-    const trimmedName = formData.name.trim();
+    const trimmedName = normalizeSpaces(formData.name);
     if (!trimmedName) {
       newErrors.name = 'El nombre del plan es obligatorio';
     } else if (trimmedName.length < 10) {
@@ -92,7 +94,7 @@ export default function PlanModal({
       newErrors.name = 'El nombre no puede exceder los 70 caracteres';
     }
 
-    const trimmedDesc = formData.description.trim();
+    const trimmedDesc = normalizeSpaces(formData.description);
     if (!trimmedDesc) {
       newErrors.description = 'La descripción del plan es obligatoria';
     } else if (trimmedDesc.length < 10) {
@@ -134,8 +136,8 @@ export default function PlanModal({
       const payload = hasActiveEnrollments
         ? { is_active: formData.is_active }
         : {
-            name: formData.name.trim(),
-            description: formData.description.trim(),
+            name: normalizeSpaces(formData.name),
+            description: normalizeSpaces(formData.description),
             price: Number(formData.price),
             duration_days: Number(formData.duration_days),
             nivel_clases: formData.nivel_clases,
@@ -155,7 +157,6 @@ export default function PlanModal({
     } catch (err) {
       const msg = err.message || 'Error al guardar el plan';
       setApiError(msg);
-      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -175,7 +176,6 @@ export default function PlanModal({
     } catch (err) {
       const msg = err.message || 'Error al eliminar el plan';
       setDeleteError(msg);
-      toast.error(msg);
       setConfirmAction(null);
     } finally {
       setLoading(false);
@@ -246,7 +246,18 @@ export default function PlanModal({
               disabled={loading || hasActiveEnrollments}
               className={errors.description ? 'input-error' : ''}
             />
-            {errors.description && <span className="error-text">{errors.description}</span>}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px', gap: '8px' }}>
+              {errors.description ? <span className="error-text" style={{ marginTop: 0 }}>{errors.description}</span> : <span />}
+              <span
+                style={{
+                  fontSize: '0.75rem',
+                  color: formData.description.length >= 250 ? '#dc2626' : '#64748b',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {formData.description.length}/250
+              </span>
+            </div>
           </div>
 
           <div className="form-row">
@@ -256,10 +267,10 @@ export default function PlanModal({
               <input
                 id="price"
                 name="price"
-                type="number"
-                step="1"
-                min="10"
-                max="2000"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
                 placeholder="Ej. 90"
                 value={formData.price}
                 onChange={handleChange}
@@ -275,9 +286,10 @@ export default function PlanModal({
               <input
                 id="duration_days"
                 name="duration_days"
-                type="number"
-                min="7"
-                max="365"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={3}
                 placeholder="Ej. 30"
                 value={formData.duration_days}
                 onChange={handleChange}

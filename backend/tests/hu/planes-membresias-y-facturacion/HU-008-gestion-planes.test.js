@@ -27,14 +27,21 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
 
   beforeAll(async () => {
     manager = await getManagerAuth();
+    const { rows: staleUsers } = await pool.query(
+      "SELECT id FROM users WHERE numero_documento = '70080001' OR LOWER(email) = 'luisrojas@gmail.com'"
+    );
+    for (const u of staleUsers) {
+      await deleteTestUser(u.id);
+    }
     client = await createTestClientUser({
       first_name: 'Luis',
       last_name: 'Rojas Díaz',
       tipo_documento: 'dni',
       numero_documento: '70080001',
       phone: '987654321',
-      date_of_birth: '1998-04-12',
-      email: `luis.hu008.${Date.now()}@example.com`,
+      date_of_birth: '1998-12-04',
+      email: 'luisrojas@gmail.com',
+      password: '12345678',
     });
   });
 
@@ -51,7 +58,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     await closeDb();
   });
 
-  it('CP-01: Crear plan válido como gerente (201)', async () => {
+  it('CP-01: Crear plan válido como gerente', async () => {
     await cleanupPlanByName('Plan HU008');
     const payload = {
       name: 'Plan HU008',
@@ -83,7 +90,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(listRes.body.plans.some((p) => p.id === res.body.plan.id)).toBe(true);
   });
 
-  it('CP-02: Campos obligatorios vacíos (400)', async () => {
+  it('CP-02: Campos obligatorios vacíos', async () => {
     const res = await api
       .post('/api/plans')
       .set(manager.headers)
@@ -100,7 +107,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(res.body.error).toBeTruthy();
   });
 
-  it('CP-03: Precio inválido o menor al mínimo (400)', async () => {
+  it('CP-03: Precio inválido o menor al mínimo', async () => {
     for (const badPrice of [5, -10, 19.5]) {
       const res = await api
         .post('/api/plans')
@@ -119,7 +126,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     }
   });
 
-  it('CP-04: Duración inválida (400)', async () => {
+  it('CP-04: Duración inválida', async () => {
     for (const badDays of [0, -15, 366, 30.5]) {
       const res = await api
         .post('/api/plans')
@@ -138,7 +145,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     }
   });
 
-  it('CP-05: Nombre de plan duplicado (409)', async () => {
+  it('CP-05: Nombre de plan duplicado', async () => {
     await cleanupPlanByName('Plan Duplicado');
     const first = await api
       .post('/api/plans')
@@ -181,7 +188,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(caseDup.status).toBe(409);
   });
 
-  it('CP-06: Editar precio, nivel y estado (200)', async () => {
+  it('CP-06: Editar precio, nivel y estado', async () => {
     await cleanupPlanByName('Plan Editable');
     const createRes = await api
       .post('/api/plans')
@@ -213,7 +220,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(patchRes.body.plan.is_active).toBe(false);
   });
 
-  it('CP-07: Edición con cuerpo vacío (400)', async () => {
+  it('CP-07: Edición con campos vacíos', async () => {
     await cleanupPlanByName('Plan Edicion');
     const createRes = await api
       .post('/api/plans')
@@ -248,7 +255,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(after.body.plan.name).toBe('Plan Edicion');
   });
 
-  it('CP-08: Eliminar plan sin membresías (204)', async () => {
+  it('CP-08: Eliminar plan sin membresías', async () => {
     await cleanupPlanByName('Eliminacion');
     const createRes = await api
       .post('/api/plans')
@@ -271,7 +278,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(getRes.status).toBe(404);
   });
 
-  it('CP-09: Valores límites inválidos para título y descripción (400)', async () => {
+  it('CP-09: Valores límites inválidos para título y descripción', async () => {
     const cases = [
       {
         name: 'ABCDE1234',
@@ -308,7 +315,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     }
   });
 
-  it('CP-10: Valores límite inválidos exactos (400)', async () => {
+  it('CP-10: Valores límite inválidos exactos', async () => {
     const cases = [
       { name: 'Valor Inferior Dias', description: 'Descripción válida de prueba', price: 100, duration_days: 6 },
       { name: 'Valor Superior Dias', description: 'Descripción válida de prueba', price: 100, duration_days: 366 },
@@ -325,7 +332,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     }
   });
 
-  it('CP-11: Listado administrativo incluye activos e inactivos (200)', async () => {
+  it('CP-11: Listado administrativo incluye activos e inactivos', async () => {
     await cleanupPlanByName('Plan Listado');
     await cleanupPlanByName('Plan Listar');
 
@@ -334,7 +341,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
       .set(manager.headers)
       .send({
         name: 'Plan Listado',
-        description: 'Plan activo válido',
+        description: 'Plan activo',
         price: 60,
         duration_days: 30,
         nivel_clases: 'ninguna',
@@ -363,7 +370,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(ids).toContain(inactiveRes.body.plan.id);
   });
 
-  it('CP-12: Bloqueo al eliminar plan con membresías asociadas (409)', async () => {
+  it('CP-12: Bloqueo al eliminar plan con membresías asociadas', async () => {
     await cleanupPlanByName('Plan Bloqueo');
     const createRes = await api
       .post('/api/plans')
@@ -391,7 +398,7 @@ describe('HU-008 - Gestión de planes de membresía (CP-01 a CP-13)', () => {
     expect(delRes.body.error).toMatch(/desactivarlo/i);
   });
 
-  it('CP-13: Bloqueo al editar condiciones de plan con membresía activa (409/200)', async () => {
+  it('CP-13: Bloqueo al editar condiciones de plan con membresía activa', async () => {
     await cleanupPlanByName('Plan Bloqueo Edit');
     const createRes = await api
       .post('/api/plans')

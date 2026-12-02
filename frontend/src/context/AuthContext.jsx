@@ -1,7 +1,13 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi } from '../api/authApi';
 import { SESSION_REJECTED } from '../api/client';
-import { setTokenCookie, getTokenCookie, removeTokenCookie } from '../utils/cookies';
+import {
+  setTokenCookie,
+  getTokenCookie,
+  removeTokenCookie,
+  setRefreshTokenCookie,
+  removeRefreshTokenCookie,
+} from '../utils/cookies';
 
 const AuthContext = createContext(null);
 
@@ -15,6 +21,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     removeTokenCookie();
+    removeRefreshTokenCookie();
     localStorage.removeItem('user');
     setUser(null);
     setToken(null);
@@ -43,6 +50,7 @@ export function AuthProvider({ children }) {
         }
       } catch {
         removeTokenCookie();
+        removeRefreshTokenCookie();
         localStorage.removeItem('user');
         setUser(null);
         setToken(null);
@@ -59,6 +67,9 @@ export function AuthProvider({ children }) {
     if (response?.access_token) {
       setTokenCookie(response.access_token);
       setToken(response.access_token);
+    }
+    if (response?.refresh_token) {
+      setRefreshTokenCookie(response.refresh_token);
     }
     if (response?.user) {
       setUser(response.user);
